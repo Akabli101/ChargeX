@@ -38,7 +38,7 @@ object CustomAnimationStore {
     fun file(context: Context, item: CustomAnimation): File =
         File(File(context.filesDir, "animations"), item.fileName)
 
-    fun import(context: Context, uri: Uri): CustomAnimation {
+    fun addFromUri(context: Context, uri: Uri): CustomAnimation {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri)?.lowercase() ?: "application/octet-stream"
         require(mime == "image/gif" || mime == "image/webp" || mime == "video/mp4") {
@@ -58,7 +58,7 @@ object CustomAnimationStore {
         }
         val id = UUID.randomUUID().toString()
         val folder = File(context.filesDir, "animations").apply { mkdirs() }
-        val target = File(folder, "$"+"id.$"+"extension")
+        val target = File(folder, id + "." + extension)
         resolver.openInputStream(uri).use { input ->
             requireNotNull(input) { "Could not open the selected file." }.use { source ->
                 target.outputStream().use { output -> source.copyTo(output) }
