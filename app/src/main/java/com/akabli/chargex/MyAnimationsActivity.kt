@@ -82,7 +82,7 @@ class MyAnimationsActivity : Activity() {
         if (requestCode != pickerCode || resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
         try {
-            val item = CustomAnimationStore.import(this, uri)
+            val item = CustomAnimationStore.addFromUri(this, uri)
             Toast.makeText(this, "Added: " + item.name, Toast.LENGTH_SHORT).show()
             refreshList()
         } catch (error: Exception) {
