@@ -20,7 +20,13 @@ object CustomAnimationPlayer {
         if (item.isVideo) {
             return VideoView(context).apply {
                 setVideoPath(file.absolutePath)
-                setOnPreparedListener { player ->\n                    val enabled = context.getSharedPreferences("chargex", Context.MODE_PRIVATE).getBoolean("sound", true)\n                    val volume = if (enabled) 1f else 0f\n                    player.setVolume(volume, volume)\n                    player.isLooping = true\n                    start()\n                }
+                setOnPreparedListener { player ->
+                    val enabled = context.getSharedPreferences("chargex", Context.MODE_PRIVATE).getBoolean("sound", true)
+                    val volume = if (enabled) 1f else 0f
+                    player.setVolume(volume, volume)
+                    player.isLooping = true
+                    start()
+                }
             }
         }
         if (Build.VERSION.SDK_INT >= 28) {
