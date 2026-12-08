@@ -10,6 +10,8 @@
         <activity android:name=".ChargingActivity" android:exported="false"
             android:showWhenLocked="true" android:turnScreenOn="true"
             android:excludeFromRecents="true" />
+        <activity android:name=".MyAnimationsActivity" android:exported="false" />
+        <activity android:name=".CustomAnimationPreviewActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
