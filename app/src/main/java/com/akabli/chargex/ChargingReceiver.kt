@@ -21,12 +21,17 @@ class ChargingReceiver : BroadcastReceiver() {
 
         val channelId = "chargex_charging"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // HIGH importance allows a heads-up notification; Android decides whether
+            // a full-screen launch is appropriate for the current device state.
             manager.createNotificationChannel(
                 NotificationChannel(
                     channelId,
                     "Charging animation",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "ChargeX charging session alerts"
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
             )
         }
 
@@ -42,11 +47,13 @@ class ChargingReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
             .setContentTitle("ChargeX is ready ⚡")
-            .setContentText("Tap to open your charging animation")
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentText("Your charging animation is waiting")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setFullScreenIntent(pending, true)
             .setContentIntent(pending)
             .setAutoCancel(true)
+            .setOngoing(false)
             .build()
 
         manager.notify(42, notification)
