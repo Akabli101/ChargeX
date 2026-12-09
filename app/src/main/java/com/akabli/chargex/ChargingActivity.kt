@@ -53,7 +53,7 @@ class ChargingActivity : Activity() {
         }
 
         val chosen = if (prefs.getString("mode", "Favorite") == "Random") {
-            listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor").random()
+            listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor", "Energy Flow").random()
         } else {
             prefs.getString("favorite", "Dancing Potato")!!
         }
@@ -134,6 +134,67 @@ class ChargeArt(context: Context, private val character: String) : View(context)
             "Sleepy Cat" -> {
                 paint.textSize = 150f
                 canvas.drawText("😺", cx, cy + bob, paint)
+            }
+            "Energy Flow" -> {
+                // Streams of tiny neon particles rise from the bottom like energy
+                // being pulled into the phone. Positions are deterministic so the
+                // animation stays smooth without allocating particle objects.
+                val colors = intArrayOf(
+                    Color.rgb(0, 225, 255),
+                    Color.rgb(64, 150, 255),
+                    Color.rgb(170, 85, 255),
+                    Color.rgb(90, 255, 210)
+                )
+                val travel = height.toFloat() + 100f
+                for (i in 0 until 34) {
+                    val lane = i % 9
+                    val baseX = width * (0.12f + lane * 0.095f)
+                    val drift = kotlin.math.sin(phase * 0.7f + i * 1.71f) * (8f + (i % 4) * 3f)
+                    val speed = 0.55f + (i % 5) * 0.13f
+                    val offset = (i * 0.137f) % 1f
+                    val progress = ((phase * speed * 0.055f + offset) % 1f)
+                    val y = height - progress * travel
+                    val x = baseX + drift
+                    val color = colors[i % colors.size]
+                    val radius = 2.5f + (i % 3) * 1.2f
+
+                    // Soft glow behind each energy orb.
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.argb(38, Color.red(color), Color.green(color), Color.blue(color))
+                    canvas.drawCircle(x, y, radius * 3.8f, paint)
+                    paint.color = color
+                    canvas.drawCircle(x, y, radius, paint)
+
+                    // A short luminous trail, alternating between streaks and bars.
+                    paint.color = Color.argb(105, Color.red(color), Color.green(color), Color.blue(color))
+                    paint.strokeWidth = if (i % 3 == 0) 3.5f else 1.8f
+                    if (i % 3 == 0) {
+                        canvas.drawLine(x, y + 8f, x, y + 25f + (i % 4) * 5f, paint)
+                    } else {
+                        canvas.drawLine(x - 5f, y + 7f, x + 5f, y + 7f, paint)
+                    }
+                }
+
+                // A subtle upward energy column in the center.
+                val centerX = cx
+                paint.color = Color.argb(24, 0, 205, 255)
+                paint.strokeWidth = width * 0.22f
+                canvas.drawLine(centerX, height * 0.88f, centerX, height * 0.18f, paint)
+                paint.color = Color.argb(90, 0, 210, 255)
+                paint.strokeWidth = 2f
+                val pulseY = height - ((phase * 34f) % (height.toFloat() + 80f))
+                canvas.drawLine(centerX, pulseY, centerX, pulseY - 42f, paint)
+
+                // Bright charging point at the bottom of the stream.
+                paint.color = Color.argb(45, 0, 220, 255)
+                canvas.drawCircle(cx, height * 0.88f, 42f + kotlin.math.sin(phase * 2f) * 5f, paint)
+                paint.color = Color.rgb(0, 220, 255)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 2.5f
+                canvas.drawCircle(cx, height * 0.88f, 25f + kotlin.math.sin(phase * 2f) * 3f, paint)
+                paint.style = Paint.Style.FILL
+                paint.textSize = 30f
+                canvas.drawText("⚡", cx, height * 0.88f + 11f, paint)
             }
             "Neon Reactor" -> {
                 val reactorY = cy + bob
