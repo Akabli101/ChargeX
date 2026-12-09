@@ -107,12 +107,14 @@ class MainActivity : Activity() {
 
         root.addView(sectionTitle("YOUR FAVORITE", "Your go-to character when Favorite mode is active"))
         val favoriteCard = card()
+        var favoriteSpinnerReady = false
         val favorite = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, names)
             setSelection(names.indexOf(prefs.getString("favorite", names[0])).coerceAtLeast(0))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (!favoriteSpinnerReady) { favoriteSpinnerReady = true; return }
                     prefs.edit().putString("favorite", names[position]).apply()
                 }
             }
