@@ -3,6 +3,7 @@ package com.akabli.chargex
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -16,6 +17,7 @@ import android.widget.*
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("chargex", MODE_PRIVATE) }
     private val names = listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor", "Energy Flow")
+    private lateinit var customList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,6 +121,29 @@ class MainActivity : Activity() {
         root.addView(favoriteCard)
         root.addView(space(18))
 
+        root.addView(sectionTitle("MY ANIMATIONS", "Add your own GIFs and short MP4 videos"))
+        val customCard = card()
+        customCard.addView(Button(this).apply {
+            text = "＋  ADD FROM PHONE"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(24, 116, 220))
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/gif", "video/mp4"))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                startActivityForResult(pick, 210)
+            }
+        })
+        customList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        customCard.addView(customList)
+        root.addView(customCard)
+        refreshCustomList()
+        root.addView(space(18))
+
         root.addView(sectionTitle("SOUND EFFECTS", "Add a little chaos to every charging session"))
         val soundCard = card()
         val sound = Switch(this).apply {
@@ -162,6 +187,71 @@ class MainActivity : Activity() {
         root.addView(info)
         scroll.addView(root)
         setContentView(scroll)
+    }
+
+
+    @Deprecated("Legacy file picker callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 210 || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        val mime = contentResolver.getType(uri) ?: ""
+        if (mime != "image/gif" && mime != "video/mp4") {
+            Toast.makeText(this, "Choose a GIF or MP4 video.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val items = prefs.getStringSet("custom_animations", emptySet())?.toMutableSet() ?: mutableSetOf()
+            items.add(uri.toString())
+            prefs.edit().putStringSet("custom_animations", items).putString("favorite", "custom:$uri").putString("mode", "Favorite").apply()
+            refreshCustomList()
+            Toast.makeText(this, "Animation added!", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Couldn't save this file. Try another.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun refreshCustomList() {
+        if (!::customList.isInitialized) return
+        customList.removeAllViews()
+        val items = prefs.getStringSet("custom_animations", emptySet())?.toList().orEmpty()
+        if (items.isEmpty()) {
+            customList.addView(TextView(this).apply {
+                text = "No custom animations yet."
+                setTextColor(Color.LTGRAY)
+                setPadding(0, dp(10), 0, dp(4))
+            })
+            return
+        }
+        items.forEach { value ->
+            val uri = Uri.parse(value)
+            val label = uri.lastPathSegment?.substringAfterLast("/")?.takeLast(25) ?: "My animation"
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(Button(this).apply {
+                text = "▶  $label"
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.TRANSPARENT)
+                setOnClickListener {
+                    prefs.edit().putString("favorite", "custom:$value").putString("mode", "Favorite").apply()
+                    Toast.makeText(this@MainActivity, "Selected for Favorite mode", Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(Button(this).apply {
+                text = "✕"
+                setTextColor(Color.rgb(255, 120, 120))
+                setOnClickListener {
+                    val updated = prefs.getStringSet("custom_animations", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    updated.remove(value)
+                    prefs.edit().putStringSet("custom_animations", updated).apply()
+                    if (prefs.getString("favorite", "") == "custom:$value") prefs.edit().putString("favorite", names[0]).apply()
+                    try { contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                    refreshCustomList()
+                }
+            })
+            customList.addView(row)
+        }
     }
 
     private fun card() = LinearLayout(this).apply {
