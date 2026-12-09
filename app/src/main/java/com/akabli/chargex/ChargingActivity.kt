@@ -53,7 +53,7 @@ class ChargingActivity : Activity() {
         }
 
         val chosen = if (prefs.getString("mode", "Favorite") == "Random") {
-            listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core").random()
+            listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor").random()
         } else {
             prefs.getString("favorite", "Dancing Potato")!!
         }
@@ -134,6 +134,46 @@ class ChargeArt(context: Context, private val character: String) : View(context)
             "Sleepy Cat" -> {
                 paint.textSize = 150f
                 canvas.drawText("😺", cx, cy + bob, paint)
+            }
+            "Neon Reactor" -> {
+                val reactorY = cy + bob
+                val pulse = 1f + (kotlin.math.sin(phase * 2.0).toFloat() * 0.07f)
+                val rotation = phase * 35f
+
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 5f
+                paint.color = Color.argb(90, 0, 217, 255)
+                canvas.drawCircle(cx, reactorY, 126f * pulse, paint)
+                paint.color = Color.rgb(0, 217, 255)
+                paint.strokeWidth = 3f
+                canvas.save()
+                canvas.rotate(rotation, cx, reactorY)
+                canvas.drawCircle(cx, reactorY, 108f, paint)
+                canvas.drawLine(cx - 145f, reactorY, cx - 112f, reactorY, paint)
+                canvas.drawLine(cx + 112f, reactorY, cx + 145f, reactorY, paint)
+                canvas.drawLine(cx, reactorY - 145f, cx, reactorY - 112f, paint)
+                canvas.drawLine(cx, reactorY + 112f, cx, reactorY + 145f, paint)
+                canvas.restore()
+
+                paint.style = Paint.Style.FILL
+                for (i in 0 until 8) {
+                    val angle = phase * 1.4f + i * (Math.PI.toFloat() / 4f)
+                    val radius = if (i % 2 == 0) 132f else 91f
+                    val px = cx + kotlin.math.cos(angle) * radius
+                    val py = reactorY + kotlin.math.sin(angle) * radius
+                    paint.color = if (i % 2 == 0) Color.rgb(0, 217, 255) else Color.rgb(125, 92, 255)
+                    canvas.drawCircle(px, py, if (i % 2 == 0) 7f else 5f, paint)
+                }
+
+                paint.color = Color.rgb(19, 48, 91)
+                canvas.drawCircle(cx, reactorY, 69f * pulse, paint)
+                paint.color = Color.rgb(0, 217, 255)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 4f
+                canvas.drawCircle(cx, reactorY, 68f * pulse, paint)
+                paint.style = Paint.Style.FILL
+                paint.textSize = 76f
+                canvas.drawText("⚡", cx, reactorY + 27f, paint)
             }
             else -> {
                 paint.color = Color.rgb(40, 210, 255)
