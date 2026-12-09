@@ -9,6 +9,5 @@
         <item name="android:windowSplashScreenBackground">#071326</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_chargex_foreground</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#102B50</item>
-        <item name="android:postSplashScreenTheme">@style/ChargeXTheme</item>
     </style>
 </resources>
