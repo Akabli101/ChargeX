@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         root.addView(sectionTitle("PLAY MODE", "Choose how ChargeX picks your animation"))
         val modeCard = card()
         val mode = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Favorite animation", "Random animation"))
+            adapter = darkSpinnerAdapter(listOf("Favorite animation", "Random animation"))
             setSelection(if (prefs.getString("mode", "Favorite") == "Random") 1 else 0)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
         val favoriteCard = card()
         var favoriteSpinnerReady = false
         val favorite = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, names)
+            adapter = darkSpinnerAdapter(names)
             setSelection(names.indexOf(prefs.getString("favorite", names[0])).coerceAtLeast(0))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -253,6 +253,35 @@ class MainActivity : Activity() {
                 }
             })
             customList.addView(row)
+        }
+    }
+
+
+    private fun darkSpinnerAdapter(items: List<String>): ArrayAdapter<String> {
+        return object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            init { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (convertView as? TextView ?: TextView(this@MainActivity)).apply {
+                    text = items[position]
+                    textSize = 16f
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    setBackgroundColor(Color.rgb(17, 26, 47))
+                }
+            }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (convertView as? TextView ?: TextView(this@MainActivity)).apply {
+                    text = items[position]
+                    textSize = 16f
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                    setBackgroundColor(Color.rgb(17, 26, 47))
+                }
+            }
         }
     }
 
