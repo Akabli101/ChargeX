@@ -15,7 +15,7 @@ import android.widget.*
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("chargex", MODE_PRIVATE) }
-    private val names = listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core")
+    private val names = listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
