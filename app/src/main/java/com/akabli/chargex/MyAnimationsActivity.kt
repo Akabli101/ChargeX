@@ -39,14 +39,14 @@ class MyAnimationsActivity : Activity() {
             setTextColor(Color.rgb(137, 166, 203))
             setPadding(0, dp(5), 0, dp(18))
         })
-        val import = Button(this).apply {
+        val importButton = Button(this).apply {
             text = "+   IMPORT FROM PHONE"
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(25, 119, 225))
             setOnClickListener { openPicker() }
         }
-        root.addView(import, LinearLayout.LayoutParams(-1, dp(52)))
+        root.addView(importButton, LinearLayout.LayoutParams(-1, dp(52)))
         root.addView(TextView(this).apply {
             text = builtInHint
             textSize = 11f
