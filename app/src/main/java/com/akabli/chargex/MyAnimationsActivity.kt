@@ -206,8 +206,9 @@ class CustomAnimationPreviewActivity : Activity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         })
-        player = CustomAnimationPlayer.create(this, item)
-        root.addView(player, LinearLayout.LayoutParams(-1, 0, 1f))
+        val previewPlayer = CustomAnimationPlayer.create(this, item)
+        player = previewPlayer
+        root.addView(previewPlayer, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(Button(this).apply {
             text = "CLOSE PREVIEW"
             isAllCaps = false
