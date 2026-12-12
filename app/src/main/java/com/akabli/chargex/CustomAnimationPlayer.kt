@@ -29,18 +29,28 @@ object CustomAnimationPlayer {
                 }
             }
         }
-        if (Build.VERSION.SDK_INT >= 28) {
-            return ImageView(context).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file))
-                setImageDrawable(drawable)
-                if (drawable is AnimatedImageDrawable) drawable.start()
+        return try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file))
+                    setImageDrawable(drawable)
+                    if (drawable is AnimatedImageDrawable) drawable.start()
+                }
+            } else if (item.mimeType == "image/gif") {
+                GifMovieView(context, file)
+            } else {
+                ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+                }
             }
-        }
-        if (item.mimeType == "image/gif") return GifMovieView(context, file)
-        return ImageView(context).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+        } catch (_: Exception) {
+            android.widget.TextView(context).apply {
+                text = "This animation could not be opened."
+                setTextColor(Color.WHITE)
+                gravity = android.view.Gravity.CENTER
+            }
         }
     }
 
@@ -64,7 +74,14 @@ private class GifMovieView(context: Context, file: File) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val gif = movie ?: return
+        val gif = movie
+        if (gif == null || gif.width() <= 0 || gif.height() <= 0) {
+            paint.color = Color.WHITE
+            paint.textSize = 16f
+            paint.textAlign = Paint.Align.CENTER
+            canvas.drawText("Unable to open this GIF", width / 2f, height / 2f, paint)
+            return
+        }
         val duration = gif.duration().takeIf { it > 0 } ?: 1000
         gif.setTime(((android.os.SystemClock.uptimeMillis() - startTime) % duration).toInt())
         val scale = minOf(width.toFloat() / gif.width(), height.toFloat() / gif.height())
