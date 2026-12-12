@@ -9,6 +9,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/ChargeXTheme"
         android:usesCleartextTraffic="false">
+        <activity android:name=".MyAnimationsActivity" android:exported="false" />
+        <activity android:name=".CustomAnimationPreviewActivity" android:exported="false" />
         <activity android:name=".ChargingActivity" android:exported="false"
             android:showWhenLocked="true" android:turnScreenOn="true"
             android:excludeFromRecents="true" />

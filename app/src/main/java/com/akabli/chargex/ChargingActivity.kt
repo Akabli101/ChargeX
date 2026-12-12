@@ -4,10 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.net.Uri
-import android.graphics.Movie
-import android.widget.FrameLayout
-import android.widget.VideoView
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -23,7 +19,7 @@ import android.widget.TextView
 class ChargingActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var percent: TextView
-    private lateinit var art: ChargeArt
+    private var customPlayer: View? = null
     private var toneGenerator: ToneGenerator? = null
 
     private val update = object : Runnable {
@@ -57,32 +53,25 @@ class ChargingActivity : Activity() {
         }
 
         val builtIns = listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor", "Energy Flow")
-        val custom = prefs.getStringSet("custom_animations", emptySet())?.map { "custom:$it" }.orEmpty()
+        val customItems = CustomAnimationStore.all(this)
+        val options = builtIns + customItems.map { "custom:" + it.id }
         val chosen = if (prefs.getString("mode", "Favorite") == "Random") {
-            (builtIns + custom).random()
+            options.random()
         } else {
-            prefs.getString("favorite", "Dancing Potato")!!
+            prefs.getString("favorite", builtIns[0]) ?: builtIns[0]
         }
+        val selectedCustom = if (chosen.startsWith("custom:")) {
+            customItems.firstOrNull { it.id == chosen.removePrefix("custom:") }
+        } else null
 
-        if (chosen.startsWith("custom:")) {
-            val uri = Uri.parse(chosen.removePrefix("custom:"))
-            val mime = contentResolver.getType(uri) ?: ""
-            val media = if (mime == "video/mp4") {
-                VideoView(this).apply {
-                    setVideoURI(uri)
-                    setOnPreparedListener { player ->
-                        player.isLooping = true
-                        player.setVolume(0f, 0f)
-                        start()
-                    }
-                }
-            } else {
-                GifAnimationView(this, uri)
-            }
-            root.addView(media, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (selectedCustom != null) {
+            val player = CustomAnimationPlayer.create(this, selectedCustom)
+            customPlayer = player
+            root.addView(player, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
-            art = ChargeArt(this, chosen)
-            root.addView(art, LinearLayout.LayoutParams(-1, 0, 1f))
+            val character = if (chosen in builtIns) chosen else builtIns[0]
+            val builtInArt = ChargeArt(this, character)
+            root.addView(builtInArt, LinearLayout.LayoutParams(-1, 0, 1f))
         }
 
         percent = TextView(this).apply {
@@ -98,8 +87,17 @@ class ChargingActivity : Activity() {
             textSize = 18f
             setTextColor(Color.rgb(73, 205, 255))
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 28)
+            setPadding(0, 8, 0, 8)
         })
+        root.addView(TextView(this).apply {
+            text = "TAP TO CLOSE"
+            textSize = 11f
+            setTextColor(Color.rgb(116, 165, 210))
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 18)
+            setOnClickListener { finish() }
+        })
+        customPlayer?.setOnClickListener { finish() }
 
         root.setOnClickListener { finish() }
         setContentView(root)
@@ -110,6 +108,8 @@ class ChargingActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(update)
+        CustomAnimationPlayer.stop(customPlayer)
+        customPlayer = null
         toneGenerator?.release()
         toneGenerator = null
         super.onDestroy()
@@ -129,6 +129,11 @@ class ChargeArt(context: Context, private val character: String) : View(context)
 
     init {
         post(tick)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -273,49 +278,5 @@ class ChargeArt(context: Context, private val character: String) : View(context)
 
         paint.color = Color.rgb(55, 190, 255)
         paint.textSize = 20f
-        canvas.drawText("TAP TO CLOSE", cx, height - 40f, paint)
-    }
-}
-
-
-class GifAnimationView(context: Context, private val uri: Uri) : View(context) {
-    private val movie: Movie? = try {
-        context.contentResolver.openInputStream(uri)?.use { Movie.decodeStream(it) }
-    } catch (_: Exception) { null }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val frame = object : Runnable {
-        override fun run() {
-            invalidate()
-            postDelayed(this, 33)
-        }
-    }
-
-    init { post(frame) }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val gif = movie
-        if (gif == null || gif.width() <= 0 || gif.height() <= 0) {
-            paint.color = Color.WHITE
-            paint.textSize = 18f
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText("Unable to open this GIF", width / 2f, height / 2f, paint)
-            return
-        }
-        val scale = minOf(width.toFloat() / gif.width(), height.toFloat() / gif.height())
-        val left = (width - gif.width() * scale) / 2f
-        val top = (height - gif.height() * scale) / 2f
-        canvas.save()
-        canvas.translate(left, top)
-        canvas.scale(scale, scale)
-        val duration = gif.duration().takeIf { it > 0 } ?: 1000
-        gif.setTime((android.os.SystemClock.uptimeMillis() % duration).toInt())
-        gif.draw(canvas, 0f, 0f, paint)
-        canvas.restore()
-    }
-
-    override fun onDetachedFromWindow() {
-        removeCallbacks(frame)
-        super.onDetachedFromWindow()
     }
 }
