@@ -4,9 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.net.Uri
-import android.graphics.Movie
-import android.widget.FrameLayout
 import android.widget.VideoView
 import android.os.BatteryManager
 import android.os.Bundle
@@ -23,7 +20,8 @@ import android.widget.TextView
 class ChargingActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var percent: TextView
-    private lateinit var art: ChargeArt
+    private var art: ChargeArt? = null
+    private var customPlayer: View? = null
     private var toneGenerator: ToneGenerator? = null
 
     private val update = object : Runnable {
@@ -57,31 +55,23 @@ class ChargingActivity : Activity() {
         }
 
         val builtIns = listOf("Dancing Potato", "Happy Frog", "Angry Battery", "Sleepy Cat", "Neon Core", "Neon Reactor", "Energy Flow")
-        val custom = prefs.getStringSet("custom_animations", emptySet())?.map { "custom:$it" }.orEmpty()
+        val customItems = CustomAnimationStore.all(this)
+        val options = builtIns + customItems.map { "custom:" + it.id }
         val chosen = if (prefs.getString("mode", "Favorite") == "Random") {
-            (builtIns + custom).random()
+            options.random()
         } else {
-            prefs.getString("favorite", "Dancing Potato")!!
+            prefs.getString("favorite", builtIns[0]) ?: builtIns[0]
         }
+        val selectedCustom = if (chosen.startsWith("custom:")) {
+            customItems.firstOrNull { it.id == chosen.removePrefix("custom:") }
+        } else null
 
-        if (chosen.startsWith("custom:")) {
-            val uri = Uri.parse(chosen.removePrefix("custom:"))
-            val mime = contentResolver.getType(uri) ?: ""
-            val media = if (mime == "video/mp4") {
-                VideoView(this).apply {
-                    setVideoURI(uri)
-                    setOnPreparedListener { player ->
-                        player.isLooping = true
-                        player.setVolume(0f, 0f)
-                        start()
-                    }
-                }
-            } else {
-                GifAnimationView(this, uri)
-            }
-            root.addView(media, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (selectedCustom != null) {
+            customPlayer = CustomAnimationPlayer.create(this, selectedCustom)
+            root.addView(customPlayer, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
-            art = ChargeArt(this, chosen)
+            val character = if (chosen in builtIns) chosen else builtIns[0]
+            art = ChargeArt(this, character)
             root.addView(art, LinearLayout.LayoutParams(-1, 0, 1f))
         }
 
@@ -110,6 +100,8 @@ class ChargingActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(update)
+        CustomAnimationPlayer.stop(customPlayer)
+        customPlayer = null
         toneGenerator?.release()
         toneGenerator = null
         super.onDestroy()
@@ -129,6 +121,11 @@ class ChargeArt(context: Context, private val character: String) : View(context)
 
     init {
         post(tick)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
