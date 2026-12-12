@@ -88,8 +88,17 @@ class ChargingActivity : Activity() {
             textSize = 18f
             setTextColor(Color.rgb(73, 205, 255))
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 28)
+            setPadding(0, 8, 0, 8)
         })
+        root.addView(TextView(this).apply {
+            text = "TAP TO CLOSE"
+            textSize = 11f
+            setTextColor(Color.rgb(116, 165, 210))
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 18)
+            setOnClickListener { finish() }
+        })
+        customPlayer?.setOnClickListener { finish() }
 
         root.setOnClickListener { finish() }
         setContentView(root)
