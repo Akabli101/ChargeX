@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.widget.VideoView
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -280,48 +279,5 @@ class ChargeArt(context: Context, private val character: String) : View(context)
         paint.color = Color.rgb(55, 190, 255)
         paint.textSize = 20f
         canvas.drawText("TAP TO CLOSE", cx, height - 40f, paint)
-    }
-}
-
-
-class GifAnimationView(context: Context, private val uri: Uri) : View(context) {
-    private val movie: Movie? = try {
-        context.contentResolver.openInputStream(uri)?.use { Movie.decodeStream(it) }
-    } catch (_: Exception) { null }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val frame = object : Runnable {
-        override fun run() {
-            invalidate()
-            postDelayed(this, 33)
-        }
-    }
-
-    init { post(frame) }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val gif = movie
-        if (gif == null || gif.width() <= 0 || gif.height() <= 0) {
-            paint.color = Color.WHITE
-            paint.textSize = 18f
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText("Unable to open this GIF", width / 2f, height / 2f, paint)
-            return
-        }
-        val scale = minOf(width.toFloat() / gif.width(), height.toFloat() / gif.height())
-        val left = (width - gif.width() * scale) / 2f
-        val top = (height - gif.height() * scale) / 2f
-        canvas.save()
-        canvas.translate(left, top)
-        canvas.scale(scale, scale)
-        val duration = gif.duration().takeIf { it > 0 } ?: 1000
-        gif.setTime((android.os.SystemClock.uptimeMillis() % duration).toInt())
-        gif.draw(canvas, 0f, 0f, paint)
-        canvas.restore()
-    }
-
-    override fun onDetachedFromWindow() {
-        removeCallbacks(frame)
-        super.onDetachedFromWindow()
     }
 }
