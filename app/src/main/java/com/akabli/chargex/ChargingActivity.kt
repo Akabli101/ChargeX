@@ -19,7 +19,6 @@ import android.widget.TextView
 class ChargingActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var percent: TextView
-    private var art: ChargeArt? = null
     private var customPlayer: View? = null
     private var toneGenerator: ToneGenerator? = null
 
@@ -66,12 +65,13 @@ class ChargingActivity : Activity() {
         } else null
 
         if (selectedCustom != null) {
-            customPlayer = CustomAnimationPlayer.create(this, selectedCustom)
-            root.addView(customPlayer, LinearLayout.LayoutParams(-1, 0, 1f))
+            val player = CustomAnimationPlayer.create(this, selectedCustom)
+            customPlayer = player
+            root.addView(player, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             val character = if (chosen in builtIns) chosen else builtIns[0]
-            art = ChargeArt(this, character)
-            root.addView(art, LinearLayout.LayoutParams(-1, 0, 1f))
+            val builtInArt = ChargeArt(this, character)
+            root.addView(builtInArt, LinearLayout.LayoutParams(-1, 0, 1f))
         }
 
         percent = TextView(this).apply {
@@ -278,6 +278,5 @@ class ChargeArt(context: Context, private val character: String) : View(context)
 
         paint.color = Color.rgb(55, 190, 255)
         paint.textSize = 20f
-        canvas.drawText("TAP TO CLOSE", cx, height - 40f, paint)
     }
 }
