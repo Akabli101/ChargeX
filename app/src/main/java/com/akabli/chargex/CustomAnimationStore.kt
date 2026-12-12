@@ -58,8 +58,12 @@ object CustomAnimationStore {
                         target.outputStream().use { output -> source.copyTo(output) }
                     }
                 }
-                CustomAnimation(id, uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
+                val migratedItem = CustomAnimation(id, uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
                     ?.takeIf { it.isNotBlank() } ?: "My animation", target.name, mime)
+                if (prefs.getString("favorite", "") == "custom:" + value) {
+                    prefs.edit().putString("favorite", "custom:" + id).apply()
+                }
+                migratedItem
             } catch (_: Exception) { null }
         }
         save(context, migrated)
@@ -91,10 +95,15 @@ object CustomAnimationStore {
         val id = UUID.randomUUID().toString()
         val folder = File(context.filesDir, "animations").apply { mkdirs() }
         val target = File(folder, id + "." + extension)
-        resolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "Could not open the selected file." }.use { source ->
-                target.outputStream().use { output -> source.copyTo(output) }
+        try {
+            resolver.openInputStream(uri).use { input ->
+                requireNotNull(input) { "Could not open the selected file." }.use { source ->
+                    target.outputStream().use { output -> source.copyTo(output) }
+                }
             }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
         }
         val item = CustomAnimation(id, originalName.substringBeforeLast('.', originalName), target.name, mime)
         save(context, all(context) + item)
