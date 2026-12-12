@@ -3,6 +3,7 @@ package com.akabli.chargex
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.provider.Settings
 import android.content.pm.PackageManager
@@ -10,6 +11,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.BatteryManager
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -22,7 +24,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestNotificationPermission()
         buildScreen()
     }
 
@@ -106,6 +107,7 @@ class MainActivity : Activity() {
                     ) {
                         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
                     } else {
+                        triggerIfAlreadyCharging()
                         Toast.makeText(this@MainActivity, "Automatic charging detection enabled", Toast.LENGTH_SHORT).show()
                     }
                 } else {
@@ -399,11 +401,28 @@ class MainActivity : Activity() {
         startActivity(intent)
     }
 
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    private fun triggerIfAlreadyCharging() {
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val plugged = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        val alreadyCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL || plugged != 0
+        if (alreadyCharging) {
+            ChargingReceiver().onReceive(this, Intent(Intent.ACTION_POWER_CONNECTED))
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 100 && grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED &&
+            prefs.getBoolean("automatic_detection", false)
         ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+            triggerIfAlreadyCharging()
         }
     }
 }
