@@ -54,7 +54,7 @@ class ChargingReceiver : BroadcastReceiver() {
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
             .setContentTitle("ChargeX is ready ⚡")
             .setContentText("Your charging animation is waiting")
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setContentIntent(pending)
             .setAutoCancel(true)
