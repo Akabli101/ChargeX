@@ -114,6 +114,7 @@ class MainActivity : Activity() {
                         Toast.makeText(this@MainActivity, "Automatic charging detection enabled", Toast.LENGTH_SHORT).show()
                     }
                 } else {
+                    getSystemService(android.app.NotificationManager::class.java).cancel(42)
                     Toast.makeText(this@MainActivity, "Automatic charging detection disabled", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -257,7 +258,7 @@ class MainActivity : Activity() {
         root.addView(space(12))
 
         val info = TextView(this).apply {
-            text = "Automatic detection runs in the background when enabled. Android 13+ needs notification access; Android 14+ also needs full-screen alert access above. If detection is delayed on your Infinix, open App / Battery Settings and allow background activity or unrestricted battery use."
+            text = "Automatic detection runs in the background when enabled. Android 13+ needs notification access. Android 14+ may restrict full-screen alerts; if access is unavailable, ChargeX still posts a tappable notification. If detection is delayed on your Infinix, allow background activity or unrestricted battery use in App / Battery Settings."
             textSize = 12f
             setLineSpacing(dp(3).toFloat(), 1f)
             setTextColor(Color.rgb(137, 158, 190))
