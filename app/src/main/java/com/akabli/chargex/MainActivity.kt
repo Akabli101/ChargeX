@@ -249,7 +249,7 @@ class MainActivity : Activity() {
         root.addView(space(12))
 
         val info = TextView(this).apply {
-            text = "When your charger connects, ChargeX posts a notification. Tap it to open your animation. Automatic full-screen launch is being tested separately."
+            text = "Automatic detection runs in the background when enabled. Android 13+ needs notification access; Android 14+ also needs full-screen alert access above. If detection is delayed on your Infinix, open App / Battery Settings and allow background activity or unrestricted battery use."
             textSize = 12f
             setLineSpacing(dp(3).toFloat(), 1f)
             setTextColor(Color.rgb(137, 158, 190))
