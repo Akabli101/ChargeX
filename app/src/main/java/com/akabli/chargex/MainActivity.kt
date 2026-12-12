@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -87,6 +88,75 @@ class MainActivity : Activity() {
         statusCard.addView(statusDot)
         statusCard.addView(statusText)
         root.addView(statusCard)
+        root.addView(space(18))
+
+        root.addView(sectionTitle("AUTOMATIC CHARGING", "Let ChargeX react when power is connected or disconnected"))
+        val chargingCard = card()
+        val automatic = Switch(this).apply {
+            text = "Enable automatic charging detection"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("automatic_detection", false)
+            setPadding(0, dp(4), 0, dp(4))
+            setOnCheckedChangeListener { _, enabled ->
+                prefs.edit().putBoolean("automatic_detection", enabled).apply()
+                if (enabled) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+                    } else {
+                        Toast.makeText(this@MainActivity, "Automatic charging detection enabled", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this@MainActivity, "Automatic charging detection disabled", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        chargingCard.addView(automatic)
+        chargingCard.addView(TextView(this).apply {
+            text = "ChargeX listens for Android's power-connected and power-disconnected events. No location, microphone, or contacts permission is needed."
+            textSize = 12f
+            setTextColor(Color.rgb(137, 158, 190))
+            setPadding(0, dp(4), 0, dp(10))
+        })
+        chargingCard.addView(Button(this).apply {
+            text = "ALLOW FULL-SCREEN CHARGING ALERTS"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    val allowed = getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+                    if (allowed) {
+                        Toast.makeText(this@MainActivity, "Full-screen alerts are already allowed", Toast.LENGTH_SHORT).show()
+                    } else {
+                        try {
+                            startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).setData(Uri.parse("package:$packageName")))
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$packageName")))
+                        }
+                    }
+                } else {
+                    Toast.makeText(this@MainActivity, "Full-screen alert access is managed by notification settings on this Android version", Toast.LENGTH_LONG).show()
+                    openNotificationSettings()
+                }
+            }
+        })
+        chargingCard.addView(Button(this).apply {
+            text = "OPEN NOTIFICATION SETTINGS"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setOnClickListener { openNotificationSettings() }
+        })
+        chargingCard.addView(Button(this).apply {
+            text = "OPEN APP / BATTERY SETTINGS"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setOnClickListener {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$packageName")))
+            }
+        })
+        root.addView(chargingCard)
         root.addView(space(18))
 
         root.addView(sectionTitle("PLAY MODE", "Choose how ChargeX picks your animation"))
@@ -319,6 +389,15 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$packageName"))
+        }
+        startActivity(intent)
+    }
 
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
